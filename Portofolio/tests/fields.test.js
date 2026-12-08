@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateRecord,normalizeRow,idValue } from '../server/fields.js';
+import { hashPassword,verifyPassword } from '../server/password.js';
+test('menolak field yang tidak diizinkan',()=>assert.throws(()=>validateRecord('skills',{name:'A',category:'technical',role:'admin'})));
+test('menolak angka diluar rentang',()=>assert.throws(()=>validateRecord('skills',{name:'A',category:'technical',level:101})));
+test('menolak slug dan URL berbahaya',()=>{assert.throws(()=>validateRecord('projects',{title:'A',slug:'a/b'}));assert.throws(()=>validateRecord('projects',{title:'A',slug:'a',demo_url:'javascript:alert(1)'}));});
+test('menerima data JSON dan boolean',()=>{const data=validateRecord('projects',{title:'A',slug:'a',tech:['React',' MySQL '],featured:true});assert.deepEqual(normalizeRow('projects',data).tech,['React','MySQL']);assert.equal(normalizeRow('projects',data).featured,true);});
+test('menolak tipe boolean palsu dan ID tidak valid',()=>{assert.throws(()=>validateRecord('messages',{is_read:'false'},{allowed:['is_read'],partial:true}));assert.throws(()=>idValue(-1));});
+test('pesan kontak wajib valid',()=>assert.throws(()=>validateRecord('messages',{name:'A',email:'a',subject:'x',message:'x'},{allowed:['name','email','subject','message']})));
+test('password hash dan verifikasi',async()=>{const password='password-pengujian-123';const hash=await hashPassword(password);assert.notEqual(hash,password);assert.equal(await verifyPassword(password,hash),true);assert.equal(await verifyPassword('password-salah-123',hash),false);});
